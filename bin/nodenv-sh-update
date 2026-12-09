@@ -7,38 +7,47 @@ shell="$(basename "${NODENV_SHELL:-$SHELL}")"
 # Parse command line flags
 for arg; do
   case "$arg" in
-  -n | --noop ) noop=true ;;
+  -n | --noop) noop=true ;;
   # -v | --verbose ) verbose=true ;;
-  -q | --quiet | --silent ) quiet=true ;;
-  * )
+  -q | --quiet | --silent) quiet=true ;;
+  *)
     echo "command nodenv update $*"
-    exit ;;
+    exit
+    ;;
   esac
 done
 
 colorize() {
-  if [ "$shell" = fish ]; then echo "  if isatty stdout; set_color --bold; end"
-  else echo "  if [ -t 1 ]; then printf \"\\e[1;32m\"; fi;"; fi
+  if [ "$shell" = fish ]; then
+    echo "  if isatty stdout; set_color --bold; end"
+  else
+    printf '%s\n' '  if [ -t 1 ]; then printf "\e[1;32m"; fi;'
+  fi
 
   echo "  printf \"$1\";"
 
-  if [ "$shell" = fish ]; then echo "  set_color normal"
-  else echo "  if [ -t 1 ]; then printf \"\\e[0m\"; fi;"; fi
+  if [ "$shell" = fish ]; then
+    echo "  set_color normal"
+  else
+    printf '%s\n' '  if [ -t 1 ]; then printf "\e[0m"; fi;'
+  fi
 
   echo "  printf \"$2\";"
 }
 
 case "$shell" in
-  fish )
-    echo "if command nodenv update $*"
-      if [ -z "$quiet" ]; then colorize "Reloading nodenv\n"; fi
-      if [ -z "$noop" ];  then echo "  source (nodenv init -|psub)"; fi
-      if [ -z "$quiet" ]; then colorize " | " "done\n"; fi
-    echo "end" ;;
-  * )
-    echo "if command nodenv update $*; then"
-      if [ -z "$quiet" ]; then colorize "Reloading nodenv\n"; fi
-      if [ -z "$noop" ];  then echo "  eval \"\$(nodenv init -)\";"; fi
-      if [ -z "$quiet" ]; then colorize " | " "done\n"; fi
-    echo "fi;" ;;
+fish)
+  echo "if command nodenv update $*"
+  if [ -z "$quiet" ]; then colorize "Reloading nodenv\n"; fi
+  if [ -z "$noop" ]; then echo "  source (nodenv init -|psub)"; fi
+  if [ -z "$quiet" ]; then colorize " | " "done\n"; fi
+  echo "end"
+  ;;
+*)
+  echo "if command nodenv update $*; then"
+  if [ -z "$quiet" ]; then colorize "Reloading nodenv\n"; fi
+  if [ -z "$noop" ]; then echo "  eval \"\$(nodenv init -)\";"; fi
+  if [ -z "$quiet" ]; then colorize " | " "done\n"; fi
+  echo "fi;"
+  ;;
 esac

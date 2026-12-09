@@ -11,17 +11,19 @@ verbose=""
 quiet=""
 for arg; do
   case "$arg" in
-  -n | --noop ) noop=true ;;
-  -v | --verbose ) verbose=true ;;
-  -q | --quiet | --silent ) quiet=true ;;
-  --complete )
+  -n | --noop) noop=true ;;
+  -v | --verbose) verbose=true ;;
+  -q | --quiet | --silent) quiet=true ;;
+  --complete)
     echo --noop
     echo --quiet
     echo --verbose
-    exit ;;
-  * )
+    exit
+    ;;
+  *)
     nodenv-help --usage update >&2
-    exit 1 ;;
+    exit 1
+    ;;
   esac
 done
 
