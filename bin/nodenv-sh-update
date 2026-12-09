@@ -18,12 +18,16 @@ done
 
 colorize() {
   if [ "$shell" = fish ]; then echo "  if isatty stdout; set_color --bold; end"
-  else echo "  if [ -t 1 ]; then printf \"\\e[1;32m\"; fi;"; fi
+  else
+    printf '%s\n' '  if [ -t 1 ]; then printf "\e[1;32m"; fi;'
+  fi
 
   echo "  printf \"$1\";"
 
   if [ "$shell" = fish ]; then echo "  set_color normal"
-  else echo "  if [ -t 1 ]; then printf \"\\e[0m\"; fi;"; fi
+  else
+    printf '%s\n' '  if [ -t 1 ]; then printf "\e[0m"; fi;'
+  fi
 
   echo "  printf \"$2\";"
 }
