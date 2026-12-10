@@ -240,3 +240,18 @@ create_outdated_repos() {
   assert_success
   refute_output
 }
+
+@test "skips a plugin that isn't a git repo, even inside nodenv's repo" {
+  local plain="${NODENV_ROOT}/plugins/nodenv-plain"
+  mkdir -p "$plain"
+  create_outdated_repos
+
+  run nodenv-update --verbose
+
+  assert_success
+  assert_line "Skipping nodenv-plain; not an nodenv git repo"
+  refute_line "Updating nodenv-plain"
+  assert_equal "$(grep -c '^Updating' <<<"$output")" 2
+  assert_updated "$NODENV_ROOT"
+  assert_updated "$FOO"
+}
