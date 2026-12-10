@@ -54,14 +54,21 @@ git() {
     # print would-be command
     echo git "$@" | indent_output
   elif [ -n "$quiet" ]; then
-    # mute stdout and stderr
-    command git "$@" &>/dev/null
+    # mute everything but errors, which say what was being updated
+    local errors
+    if ! errors="$(command git "$@" --quiet 2>&1 >/dev/null)"; then
+      echo "Failed to update $updating" >&2
+      echo "$errors" | indent_output >&2
+      return 1
+    fi
   elif [ -n "$verbose" ]; then
     # indent stdout and stderr
     command git "$@" 2>&1 | indent_output
+    return "${PIPESTATUS[0]}"
   else
     # mute stdout, indent stderr
     command git "$@" 2>&1 >/dev/null | indent_output
+    return "${PIPESTATUS[0]}"
   fi
 }
 
@@ -110,7 +117,8 @@ nodenv_update() {
     print_colored "Skipping $1; not an nodenv git repo"
   elif is_nodenv_git_repo; then
     print_colored "Updating $1"
-    git pull --no-rebase --ff --no-autostash
+    updating="$1"
+    git pull --no-rebase --ff --no-autostash || failed=1
     if tracks_old_master; then
       old_master+="${old_master:+$'\n'}$(command git rev-parse --show-toplevel)"
     fi
@@ -126,6 +134,7 @@ if [ -n "$noop" ] && [ -n "$quiet" ]; then
 fi
 
 old_master=""
+failed=""
 
 cd "$(dirname "$(which nodenv)")"
 nodenv_update nodenv
@@ -141,3 +150,5 @@ shopt -u nullglob
 if [ -n "$old_master" ] && [ -z "$quiet" ]; then
   suggest_main "$old_master"
 fi
+
+[ -z "$failed" ] || exit 1
