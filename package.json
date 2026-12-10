@@ -28,5 +28,12 @@
     "posttest": "npm run lint",
     "lint": "git ls-files bin etc script */*.*sh | xargs shellcheck",
     "postversion": "git push --follow-tags"
+  },
+  "devDependencies": {
+    "bats": "1",
+    "bats-assert": "2",
+    "bats-mock": "1",
+    "bats-support": "^0.3.0",
+    "shellcheck": "4"
   }
 }
