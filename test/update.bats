@@ -69,18 +69,113 @@ create_outdated_repos() {
   refute_updated "$FOO"
 }
 
-# nodenv_root is git nodenv repo
+@test "updates nodenv and plugins that are git repos" {
+  create_outdated_repos
 
-# nodenv_root is not nodenv repo (homebrew)
+  run nodenv-update
 
-# node-build repo
+  assert_success
+  assert_line --index 0 "Updating nodenv"
+  assert_line "Updating nodenv-foo"
+  # git's stdout is muted
+  refute_line --partial "Fast-forward"
+  assert_updated "$NODENV_ROOT"
+  assert_updated "$FOO"
+}
 
-# remote named origin
+@test "skips nodenv when it isn't in a git repo" {
+  create_git_repo "$FOO"
+  publish_update "$FOO"
 
-# remote named non-origin
+  run nodenv-update
 
-# repo on master
+  assert_success
+  assert_line --index 0 "Skipping nodenv; not an nodenv git repo"
+  assert_line --index 1 "Updating nodenv-foo"
+  assert_updated "$FOO"
+}
 
-# repo on a branch without upstream
+@test "skips nodenv when it's in an unrelated git repo, such as homebrew" {
+  local homebrew="${BATS_TEST_TMPDIR}/homebrew"
+  mkdir -p "$homebrew/bin"
+  mv "$NODENV_ROOT/bin/nodenv" "$homebrew/bin/nodenv"
+  create_git_repo "$homebrew"
+  publish_update "$homebrew"
+  create_git_repo "$FOO"
+  publish_update "$FOO"
 
-# repo with local commits
+  PATH="$homebrew/bin:$PATH" run nodenv-update
+
+  assert_success
+  assert_line --index 0 "Skipping nodenv; not an nodenv git repo"
+  assert_line --index 1 "Updating nodenv-foo"
+  refute_updated "$homebrew"
+  assert_updated "$FOO"
+}
+
+@test "updates node-build" {
+  local node_build="${NODENV_ROOT}/plugins/node-build"
+  mkdir -p "$node_build"
+  create_git_repo "$node_build"
+  publish_update "$node_build"
+
+  run nodenv-update
+
+  assert_success
+  assert_line "Updating node-build"
+  assert_updated "$node_build"
+}
+
+@test "updates from a remote that isn't named origin" {
+  create_outdated_repos
+  git -C "$FOO" remote rename origin upstream
+
+  run nodenv-update
+
+  assert_success
+  assert_updated "$FOO"
+}
+
+@test "updates a repo whose branch is master" {
+  create_git_repo "$FOO" master
+  publish_update "$FOO"
+
+  run nodenv-update
+
+  assert_success
+  assert_updated "$FOO"
+}
+
+@test "reports a branch without an upstream and continues" {
+  local branched="${NODENV_ROOT}/plugins/nodenv-a-branch"
+  mkdir -p "$branched"
+  create_git_repo "$branched"
+  publish_update "$branched"
+  git -C "$branched" switch -q --no-track -c feature
+  create_outdated_repos
+
+  run nodenv-update
+
+  assert_success
+  assert_line "Updating nodenv-a-branch"
+  assert_line " |  There is no tracking information for the current branch."
+  refute_updated "$branched"
+  # sorts after the failed plugin
+  assert_updated "$FOO"
+}
+
+@test "merges updates into a branch with local commits" {
+  create_outdated_repos
+  touch "$FOO/local-file"
+  git -C "$FOO" add local-file
+  git -C "$FOO" commit -q -m "local commit"
+
+  run nodenv-update
+
+  assert_success
+  assert_updated "$FOO"
+  assert [ -e "$FOO/local-file" ]
+  # a merge commit, not a rebase
+  run git -C "$FOO" rev-parse --verify --quiet "HEAD^2"
+  assert_success
+}

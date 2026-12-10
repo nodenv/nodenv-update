@@ -41,16 +41,17 @@ remote_for() {
 }
 
 # Turns an existing directory into a git repo that tracks a local remote
+# create_git_repo dir [branch]
 create_git_repo() {
-  local dir="$1" remote
+  local dir="$1" branch="${2:-main}" remote
   remote="$(remote_for "$dir")"
 
-  git init -q --bare -b main "$remote"
-  git init -q -b main "$dir"
+  git init -q --bare -b "$branch" "$remote"
+  git init -q -b "$branch" "$dir"
   git -C "$dir" add .
   git -C "$dir" commit -q --allow-empty -m "initial commit"
   git -C "$dir" remote add origin "$remote"
-  git -C "$dir" push -q -u origin main
+  git -C "$dir" push -q -u origin "$branch"
 }
 
 # Adds a commit to the repo's remote, leaving the repo itself behind
@@ -62,7 +63,7 @@ publish_update() {
   touch "$clone/new-file"
   git -C "$clone" add new-file
   git -C "$clone" commit -q -m "update"
-  git -C "$clone" push -q origin main
+  git -C "$clone" push -q origin HEAD
 }
 
 assert_updated() {
