@@ -159,9 +159,28 @@ create_outdated_repos() {
 
   run nodenv-update
 
-  assert_success
+  assert_failure 1
   assert_line "Updating nodenv-a-branch"
   assert_line " |  There is no tracking information for the current branch."
+  refute_updated "$branched"
+  # sorts after the failed plugin
+  assert_updated "$FOO"
+}
+
+@test "--quiet reports a failed update and continues" {
+  local branched="${NODENV_ROOT}/plugins/nodenv-a-branch"
+  mkdir -p "$branched"
+  create_git_repo "$branched"
+  publish_update "$branched"
+  git -C "$branched" switch -q --no-track -c feature
+  create_outdated_repos
+
+  run nodenv-update --quiet
+
+  assert_failure 1
+  assert_line --index 0 "Failed to update nodenv-a-branch"
+  assert_line " |  There is no tracking information for the current branch."
+  refute_line --partial "Updating"
   refute_updated "$branched"
   # sorts after the failed plugin
   assert_updated "$FOO"
@@ -270,7 +289,7 @@ create_outdated_repos() {
 
   run nodenv-update
 
-  assert_success
+  assert_failure 1
   assert_line --partial "Your local changes to the following files would be overwritten by merge"
   assert_equal "$(cat "$FOO/file")" "local change"
   assert_equal "$(git -C "$FOO" stash list)" ""
