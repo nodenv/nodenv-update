@@ -7,7 +7,7 @@ permissions: {}
 jobs:
   sync:
     permissions: { contents: write }
-    uses: nodenv/.github/.github/workflows/sync-default-branch.yml@01e040ae4850b8e589e1300d71f8af1690000d6a # v7.0.9
+    uses: nodenv/.github/.github/workflows/sync-default-branch.yml@e94e40a02ae40aba04e4c02d05ec2fcfa2574fed # v7.1.0
 # One-time commands for users to switch-over:
 #
 # ```console
