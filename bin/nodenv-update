@@ -69,10 +69,42 @@ is_nodenv_git_repo() {
   command git remote -v 2>/dev/null | grep -q 'nodenv\|node-build'
 }
 
+# Succeeds if the current repo tracks master when its remote has moved to main
+tracks_old_master() {
+  local upstream remote
+  upstream="$(command git rev-parse --abbrev-ref '@{upstream}' 2>/dev/null)" || return 1
+  remote="${upstream%/master}"
+  [ "$remote" != "$upstream" ] || return 1
+
+  # all nodenv repos use main; for others, only trust what's been fetched
+  command git config "remote.$remote.url" | grep -q 'github\.com[:/]nodenv/' ||
+    command git rev-parse --quiet --verify "refs/remotes/$remote/main" >/dev/null
+}
+
+# Prints how to switch the given repos (one per line) from master to main
+suggest_main() {
+  local dir remote
+  echo
+  print_colored "Some repos still use \`master', but their default branch is now \`main'."
+  echo "To switch to it, run:"
+  # a plugin that isn't its own repo resolves to nodenv's, so skip duplicates
+  awk '!seen[$0]++' <<<"$1" | while IFS= read -r dir; do
+    remote="$(command git -C "$dir" rev-parse --abbrev-ref '@{upstream}')"
+    remote="${remote%/master}"
+    echo
+    echo "  git -C \"$dir\" remote set-branches --add $remote main"
+    echo "  git -C \"$dir\" fetch $remote"
+    echo "  git -C \"$dir\" checkout main"
+  done
+}
+
 nodenv_update() {
   if is_nodenv_git_repo; then
     print_colored "Updating $1"
     git pull --no-rebase --ff
+    if tracks_old_master; then
+      old_master+="${old_master:+$'\n'}$(command git rev-parse --show-toplevel)"
+    fi
   else
     print_colored "Skipping $1; not an nodenv git repo"
   fi
@@ -83,6 +115,8 @@ if [ -n "$noop" ] && [ -n "$quiet" ]; then
   quiet=""
   print_colored "Both --noop and --quiet given; ignoring --quiet" >&2
 fi
+
+old_master=""
 
 # shellcheck disable=SC2230
 cd "$(dirname "$(which nodenv)")"
@@ -95,3 +129,7 @@ for plugin in "$NODENV_ROOT"/plugins/*; do
   popd >/dev/null
 done
 shopt -u nullglob
+
+if [ -n "$old_master" ] && [ -z "$quiet" ]; then
+  suggest_main "$old_master"
+fi
