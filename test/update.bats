@@ -20,9 +20,9 @@ create_outdated_repos() {
   assert_success
   assert_equal "${#lines[@]}" 4
   assert_line --index 0 "Updating nodenv"
-  assert_line --index 1 " |  git pull --no-rebase --ff"
+  assert_line --index 1 " |  git pull --no-rebase --ff --no-autostash"
   assert_line --index 2 "Updating nodenv-foo"
-  assert_line --index 3 " |  git pull --no-rebase --ff"
+  assert_line --index 3 " |  git pull --no-rebase --ff --no-autostash"
   refute_updated "$NODENV_ROOT"
   refute_updated "$FOO"
 }
@@ -64,7 +64,7 @@ create_outdated_repos() {
 
   assert_success
   assert_line --index 0 "Both --noop and --quiet given; ignoring --quiet"
-  assert_line " |  git pull --no-rebase --ff"
+  assert_line " |  git pull --no-rebase --ff --no-autostash"
   refute_updated "$NODENV_ROOT"
   refute_updated "$FOO"
 }
@@ -254,4 +254,26 @@ create_outdated_repos() {
   assert_equal "$(grep -c '^Updating' <<<"$output")" 2
   assert_updated "$NODENV_ROOT"
   assert_updated "$FOO"
+}
+
+@test "doesn't stash local changes, even if git is configured to" {
+  local clone="${BATS_TEST_TMPDIR}/clone"
+  echo "original" >"$FOO/file"
+  create_outdated_repos
+  # change the same tracked file upstream and locally
+  git clone -q "$(remote_for "$FOO")" "$clone"
+  echo "upstream change" >"$clone/file"
+  git -C "$clone" commit -q -am "change file"
+  git -C "$clone" push -q origin HEAD
+  echo "local change" >"$FOO/file"
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=merge.autoStash GIT_CONFIG_VALUE_0=true
+
+  run nodenv-update
+
+  assert_success
+  assert_line --partial "Your local changes to the following files would be overwritten by merge"
+  assert_equal "$(cat "$FOO/file")" "local change"
+  assert_equal "$(git -C "$FOO" stash list)" ""
+  # other repos are still updated
+  assert_updated "$NODENV_ROOT"
 }

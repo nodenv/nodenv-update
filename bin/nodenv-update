@@ -110,7 +110,8 @@ nodenv_update() {
     print_colored "Skipping $1; not an nodenv git repo"
   elif is_nodenv_git_repo; then
     print_colored "Updating $1"
-    git pull --no-rebase --ff
+    # don't stash local changes, which can leave conflicts after the pull
+    git pull --no-rebase --ff --no-autostash
     if tracks_old_master; then
       old_master+="${old_master:+$'\n'}$(command git rev-parse --show-toplevel)"
     fi
