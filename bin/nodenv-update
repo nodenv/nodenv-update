@@ -98,8 +98,17 @@ suggest_main() {
   done
 }
 
+# Succeeds if the current directory is the top level of a git repo, and not
+# just inside one, such as a plugin that isn't a clone inside nodenv's repo
+is_repo_root() {
+  local prefix
+  prefix="$(command git rev-parse --show-prefix 2>/dev/null)" && [ -z "$prefix" ]
+}
+
 nodenv_update() {
-  if is_nodenv_git_repo; then
+  if [ "$1" != nodenv ] && ! is_repo_root; then
+    print_colored "Skipping $1; not an nodenv git repo"
+  elif is_nodenv_git_repo; then
     print_colored "Updating $1"
     git pull --no-rebase --ff
     if tracks_old_master; then
