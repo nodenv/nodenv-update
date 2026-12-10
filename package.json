@@ -34,6 +34,6 @@
     "bats-assert": "2",
     "bats-mock": "1",
     "bats-support": "^0.3.0",
-    "shellcheck": "4"
+    "shellcheck": "1"
   }
 }
