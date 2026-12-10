@@ -79,6 +79,7 @@ create_outdated_repos() {
   assert_line "Updating nodenv-foo"
   # git's stdout is muted
   refute_line --partial "Fast-forward"
+  refute_line --partial "To switch to it"
   assert_updated "$NODENV_ROOT"
   assert_updated "$FOO"
 }
@@ -144,6 +145,8 @@ create_outdated_repos() {
 
   assert_success
   assert_updated "$FOO"
+  # its remote doesn't have main
+  refute_line --partial "To switch to it"
 }
 
 @test "reports a branch without an upstream and continues" {
@@ -178,4 +181,62 @@ create_outdated_repos() {
   # a merge commit, not a rebase
   run git -C "$FOO" rev-parse --verify --quiet "HEAD^2"
   assert_success
+}
+
+@test "suggests switching to main if the remote has it" {
+  create_git_repo "$FOO" master
+  git -C "$(remote_for "$FOO")" branch main master
+  publish_update "$FOO"
+
+  run nodenv-update
+
+  assert_success
+  assert_updated "$FOO"
+  assert_line "To switch to it, run:"
+  assert_line --partial "/plugins/nodenv-foo\" checkout main"
+}
+
+@test "suggests commands that switch nodenv's own repos to main" {
+  for repo in "$NODENV_ROOT" "$FOO"; do
+    create_git_repo "$repo" master
+    git -C "$(remote_for "$repo")" branch main master
+    # only fetches master, like clones made by older versions of nodenv-installer
+    git -C "$repo" remote set-branches origin master
+    use_github_url "$repo"
+  done
+
+  run nodenv-update
+  assert_success
+  assert_line "To switch to it, run:"
+
+  eval "$(grep '^  git -C' <<<"$output")"
+  assert_equal "$(git -C "$NODENV_ROOT" rev-parse --abbrev-ref '@{upstream}')" origin/main
+  assert_equal "$(git -C "$FOO" rev-parse --abbrev-ref '@{upstream}')" origin/main
+
+  run nodenv-update
+  assert_success
+  refute_line --partial "To switch to it"
+}
+
+@test "only suggests switching each repo once" {
+  create_git_repo "$NODENV_ROOT" master
+  use_github_url "$NODENV_ROOT"
+
+  # nodenv-foo isn't a repo, so git finds nodenv's
+  run nodenv-update
+
+  assert_success
+  assert_equal "$(grep -c 'checkout main' <<<"$output")" 1
+}
+
+@test "--quiet doesn't suggest switching to main" {
+  for repo in "$NODENV_ROOT" "$FOO"; do
+    create_git_repo "$repo" master
+    use_github_url "$repo"
+  done
+
+  run nodenv-update --quiet
+
+  assert_success
+  refute_output
 }

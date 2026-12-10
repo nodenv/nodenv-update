@@ -66,6 +66,14 @@ publish_update() {
   git -C "$clone" push -q origin HEAD
 }
 
+# Makes a repo look like a clone of one of nodenv's own github repos
+use_github_url() {
+  local url
+  url="https://github.com/nodenv/$(basename "$1").git"
+  git -C "$1" remote set-url origin "$url"
+  git -C "$1" config "url.$(remote_for "$1").insteadOf" "$url"
+}
+
 assert_updated() {
   assert [ -e "$1/new-file" ]
 }
