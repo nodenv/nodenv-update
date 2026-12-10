@@ -12,8 +12,6 @@ A [nodenv][] plugin to update nodenv and installed plugins.
 To install nodenv-update, clone this repository into your `$(nodenv root)/plugins` directory
 (you'll need a recent version of nodenv that supports plugin bundles).
 
-nodenv-update requires git 2.27 or later.
-
     mkdir -p "$(nodenv root)"/plugins
     git clone https://github.com/nodenv/nodenv-update.git "$(nodenv root)"/plugins/nodenv-update
 
