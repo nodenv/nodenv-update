@@ -127,7 +127,6 @@ fi
 
 old_master=""
 
-# shellcheck disable=SC2230
 cd "$(dirname "$(which nodenv)")"
 nodenv_update nodenv
 
