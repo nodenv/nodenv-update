@@ -212,7 +212,7 @@ create_outdated_repos() {
   assert_success
   assert_updated "$FOO"
   assert_line "To switch to it, run:"
-  assert_line --partial "/plugins/nodenv-foo\" checkout main"
+  assert_line --partial "/plugins/nodenv-foo\" checkout --track origin/main"
 }
 
 @test "suggests commands that switch nodenv's own repos to main" {
@@ -237,6 +237,21 @@ create_outdated_repos() {
   refute_line --partial "To switch to it"
 }
 
+@test "suggests a plain checkout when a local main already exists" {
+  create_git_repo "$FOO" master
+  git -C "$(remote_for "$FOO")" branch main master
+  git -C "$FOO" fetch -q origin
+  git -C "$FOO" branch -q main origin/main
+  publish_update "$FOO"
+
+  run nodenv-update
+  assert_success
+  assert_line --partial "/plugins/nodenv-foo\" checkout main"
+
+  eval "$(grep '^  git -C' <<<"$output")"
+  assert_equal "$(git -C "$FOO" rev-parse --abbrev-ref HEAD)" main
+}
+
 @test "only suggests switching each repo once" {
   create_git_repo "$NODENV_ROOT" master
   use_github_url "$NODENV_ROOT"
@@ -245,7 +260,7 @@ create_outdated_repos() {
   run nodenv-update
 
   assert_success
-  assert_equal "$(grep -c 'checkout main' <<<"$output")" 1
+  assert_equal "$(grep -c 'checkout --track origin/main' <<<"$output")" 1
 }
 
 @test "--quiet doesn't suggest switching to main" {

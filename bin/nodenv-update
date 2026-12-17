@@ -101,7 +101,12 @@ suggest_main() {
     echo
     echo "  git -C \"$dir\" remote set-branches --add $remote main"
     echo "  git -C \"$dir\" fetch $remote"
-    echo "  git -C \"$dir\" checkout main"
+    # name the remote, since a bare `main' is ambiguous if several remotes have it
+    if command git -C "$dir" rev-parse --quiet --verify refs/heads/main >/dev/null; then
+      echo "  git -C \"$dir\" checkout main"
+    else
+      echo "  git -C \"$dir\" checkout --track $remote/main"
+    fi
   done
 }
 
