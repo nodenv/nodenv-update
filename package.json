@@ -32,7 +32,7 @@
   "devDependencies": {
     "bats": "1",
     "bats-assert": "2",
-    "bats-mock": "1",
+    "bats-mock": "2.0.0",
     "bats-support": "^0.3.0"
   }
 }
