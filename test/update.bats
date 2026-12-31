@@ -311,3 +311,17 @@ create_outdated_repos() {
   # other repos are still updated
   assert_updated "$NODENV_ROOT"
 }
+
+@test "skips plugins entries that aren't directories" {
+  touch "${NODENV_ROOT}/plugins/a-file"
+  ln -s "${NODENV_ROOT}/nonexistent" "${NODENV_ROOT}/plugins/a-broken-link"
+  create_outdated_repos
+
+  run nodenv-update
+
+  assert_success
+  refute_line --partial "a-file"
+  refute_line --partial "a-broken-link"
+  # sorts after the skipped entries
+  assert_updated "$FOO"
+}

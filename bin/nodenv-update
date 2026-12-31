@@ -145,7 +145,7 @@ cd "$(dirname "$(which nodenv)")"
 nodenv_update nodenv
 
 shopt -s nullglob
-for plugin in "$NODENV_ROOT"/plugins/*; do
+for plugin in "$NODENV_ROOT"/plugins/*/; do
   pushd "$plugin" >/dev/null
   nodenv_update "$(basename "$plugin")"
   popd >/dev/null
