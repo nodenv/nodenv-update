@@ -6,6 +6,6 @@ permissions: {}
 jobs:
   release:
     permissions: { contents: write, id-token: write }
-    uses: nodenv/.github/.github/workflows/release.yml@e94e40a02ae40aba04e4c02d05ec2fcfa2574fed # v7.1.0
+    uses: nodenv/.github/.github/workflows/release.yml@881628f84049e85511951f961aec0c7cc311ac47 # v7.2.0
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
