@@ -6,10 +6,9 @@ shell="$(basename "${NODENV_SHELL:-$SHELL}")"
 
 # Parse command line flags
 for arg; do
-  # shellcheck disable=SC2034 # verbose is unused, but must be recognized to pass through
   case "$arg" in
   -n | --noop) noop=true ;;
-  -v | --verbose) verbose=true ;;
+  # -v | --verbose ) verbose=true ;;
   -q | --quiet | --silent) quiet=true ;;
   *)
     echo "command nodenv update $*"
