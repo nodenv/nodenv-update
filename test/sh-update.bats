@@ -7,6 +7,7 @@ load test_helper
 
   assert_success
   assert_line --index 0 "if command nodenv update ; then"
+  # shellcheck disable=SC2016
   assert_line '  eval "$(nodenv init -)";'
 }
 
@@ -15,6 +16,7 @@ load test_helper
 
   assert_success
   assert_line --index 0 "if command nodenv update --verbose; then"
+  # shellcheck disable=SC2016
   assert_line '  eval "$(nodenv init -)";'
 }
 
