@@ -8,7 +8,7 @@ shell="$(basename "${NODENV_SHELL:-$SHELL}")"
 for arg; do
   case "$arg" in
   -n | --noop) noop=true ;;
-  # -v | --verbose ) verbose=true ;;
+  -v | --verbose) ;; # pass through to nodenv update
   -q | --quiet | --silent) quiet=true ;;
   *)
     echo "command nodenv update $*"
